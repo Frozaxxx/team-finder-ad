@@ -103,7 +103,7 @@
                 <div class="participant-info">
                     <span class="participant-name">{{ member.name }} {{ member.surname }}</span>
                     <span class="participant-role">
-                        {% if member.id == project.owner.id %}Автор проекта{% else %}Участник{% endif %}
+                        {% if member == project.owner %}Автор проекта{% else %}Участник{% endif %}
                     </span>
                 </div>
             </div>

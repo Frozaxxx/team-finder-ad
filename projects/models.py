@@ -1,22 +1,18 @@
 from django.conf import settings
 from django.db import models
 
-from projects.constants import (
-    PROJECT_NAME_MAX_LENGTH, PROJECT_ORDERING, PROJECT_STATUS_MAX_LENGTH, ProjectStatus,
-)
+from projects.constants import PROJECT_NAME_MAX_LENGTH, ProjectStatus
 from team_finder.validators import validate_github_url
 
 
 class ProjectQuerySet(models.QuerySet):
     def with_participant_count(self):
         return self.annotate(participant_count=models.Count("participants")).order_by(
-            *PROJECT_ORDERING,
+            *self.model._meta.ordering,
         )
 
 
 class Project(models.Model):
-    Status = ProjectStatus
-
     name = models.CharField("Название проекта", max_length=PROJECT_NAME_MAX_LENGTH)
     description = models.TextField("Описание проекта", blank=True)
     owner = models.ForeignKey(
@@ -26,7 +22,7 @@ class Project(models.Model):
     created_at = models.DateTimeField("Дата публикации", auto_now_add=True)
     github_url = models.URLField("Ссылка на GitHub", blank=True, validators=[validate_github_url])
     status = models.CharField(
-        "Статус", max_length=PROJECT_STATUS_MAX_LENGTH,
+        "Статус", max_length=max(map(len, ProjectStatus.values)),
         choices=ProjectStatus, default=ProjectStatus.OPEN,
     )
     participants = models.ManyToManyField(
@@ -36,12 +32,7 @@ class Project(models.Model):
     objects = ProjectQuerySet.as_manager()
 
     class Meta:
-        ordering = PROJECT_ORDERING
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(status__in=ProjectStatus.values), name="project_valid_status",
-            ),
-        ]
+        ordering = ("-created_at", "name")
         verbose_name = "проект"
         verbose_name_plural = "проекты"
 

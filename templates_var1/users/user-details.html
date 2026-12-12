@@ -45,7 +45,7 @@
                data-url="{% url 'users:detail' user.id %}">
                 {% include 'includes/svg/share.html' %}
             </a>
-            {% if request.user.id == user.id %}
+            {% if request.user == user %}
             <a href="/users/edit-profile" class="black-button">
                 {% include 'includes/svg/pen.html' %}
                 Редактировать
