@@ -26,10 +26,7 @@ class Command(BaseCommand):
             project, _ = Project.objects.get_or_create(
                 owner=account, name=title, defaults={"description": description},
             )
-            skill, _ = Skill.objects.get_or_create(
-                name__iexact=skill_name, defaults={"name": skill_name},
-            )
-            account.skills.add(skill)
+            account.skills.add(Skill.objects.resolve_name(skill_name))
             project.participants.add(account)
             accounts.append(account)
             projects.append(project)

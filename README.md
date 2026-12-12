@@ -20,8 +20,12 @@ Copy-Item .env_example .env
 а для копирования используйте `cp .env_example .env`.
 
 Задайте собственные `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD` в `.env` перед
-первым запуском PostgreSQL. `POSTGRES_PORT` управляет портом PostgreSQL на
-компьютере. По умолчанию это `5436`.
+первым запуском. Если ключ Django не задан, приложение создаёт случайный
+ключ на время жизни процесса. Для сохранения сессий при перезапуске
+укажите постоянный ключ через `DJANGO_SECRET_KEY`.
+`POSTGRES_PORT` управляет портом PostgreSQL на компьютере, по умолчанию
+`5436`. Часовой пояс отображения дат задаётся через `DJANGO_TIME_ZONE`,
+по умолчанию `Asia/Yekaterinburg`.
 
 ```sh
 docker compose up -d --wait db

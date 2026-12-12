@@ -9,10 +9,9 @@ from django.views.generic import DetailView, ListView
 
 from projects.models import Project
 from team_finder.constants import LIST_PAGE_SIZE
-
-from .constants import USER_FILTERS
-from .forms import LoginForm, ProfileForm, RegisterForm
-from .models import Skill, User
+from users.constants import USER_FILTERS
+from users.forms import LoginForm, ProfileForm, RegisterForm
+from users.models import Skill, User
 
 
 class LoginPage(LoginView):
@@ -52,6 +51,7 @@ class UserListView(ListView):
 class UserDetailView(DetailView):
     template_name = "users/user-details.html"
     context_object_name = "user"
+    pk_url_kwarg = "user_id"
     queryset = User.objects.filter(is_active=True).prefetch_related(
         "skills",
         Prefetch("owned_projects", queryset=Project.objects.with_participant_count()),
@@ -60,11 +60,11 @@ class UserDetailView(DetailView):
 
 @require_http_methods(["GET", "POST"])
 def register(request):
-    form = RegisterForm(request.POST if request.method == "POST" else None)
-    if form.is_valid():
-        form.save()
-        return redirect("users:login")
-    return render(request, "users/register.html", {"form": form})
+    form = RegisterForm(request.POST or None)
+    if not form.is_valid():
+        return render(request, "users/register.html", {"form": form})
+    form.save()
+    return redirect("users:login")
 
 
 @login_required
@@ -76,15 +76,13 @@ def edit_profile(request):
         request.FILES if is_post else None,
         instance=request.user,
     )
-    if form.is_valid():
-        with transaction.atomic():
-            user = form.save()
-            skills = [
-                Skill.objects.get_or_create(name__iexact=name, defaults={"name": name})[0]
-                for name in form.cleaned_data["skill_names"]
-            ]
-            user.skills.set(skills)
-        return redirect("users:detail", pk=user.pk)
-    return render(
-        request, "users/edit_profile.html", {"form": form, "available_skills": Skill.objects.all()},
-    )
+    if not form.is_valid():
+        return render(
+            request, "users/edit_profile.html",
+            {"form": form, "available_skills": Skill.objects.all()},
+        )
+    with transaction.atomic():
+        user = form.save()
+        skills = [Skill.objects.resolve_name(name) for name in form.cleaned_data["skill_names"]]
+        user.skills.set(skills)
+    return redirect("users:detail", user_id=user.pk)

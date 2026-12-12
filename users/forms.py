@@ -67,10 +67,6 @@ class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ("name", "surname", "email", "avatar", "about", "phone", "github_url")
-        widgets = {
-            "avatar": forms.FileInput,
-            "about": forms.Textarea(attrs={"rows": 4}),
-        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

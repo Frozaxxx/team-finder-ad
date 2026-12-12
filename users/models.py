@@ -2,13 +2,11 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models.functions import Lower
 
 from team_finder.constants import PHONE_MAX_LENGTH
 from team_finder.validators import normalize_phone, validate_github_url
-
-from .avatars import initials_avatar
-from .constants import ABOUT_MAX_LENGTH, SKILL_NAME_MAX_LENGTH, USER_NAME_MAX_LENGTH
+from users.avatars import initials_avatar
+from users.constants import ABOUT_MAX_LENGTH, SKILL_NAME_MAX_LENGTH, USER_NAME_MAX_LENGTH
 
 
 class UserManager(BaseUserManager):
@@ -34,12 +32,21 @@ class UserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 
+class SkillManager(models.Manager):
+    def resolve_name(self, name):
+        skill = self.filter(name__iexact=name).first()
+        if skill is not None:
+            return skill
+        skill, _ = self.get_or_create(name=name)
+        return skill
+
+
 class Skill(models.Model):
-    name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH)
+    name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH, unique=True)
+    objects = SkillManager()
 
     class Meta:
         ordering = ("name",)
-        constraints = [models.UniqueConstraint(Lower("name"), name="skill_name_unique_ci")]
         verbose_name = "навык"
         verbose_name_plural = "навыки"
 
@@ -71,8 +78,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     class Meta:
-        ordering = ("-date_joined", "-pk")
-        indexes = [models.Index(fields=["-date_joined", "-id"], name="user_newest_idx")]
+        ordering = ("-date_joined", "email")
         verbose_name = "пользователь"
         verbose_name_plural = "пользователи"
 

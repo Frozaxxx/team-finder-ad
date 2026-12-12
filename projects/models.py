@@ -1,11 +1,10 @@
 from django.conf import settings
 from django.db import models
 
-from team_finder.validators import validate_github_url
-
-from .constants import (
+from projects.constants import (
     PROJECT_NAME_MAX_LENGTH, PROJECT_ORDERING, PROJECT_STATUS_MAX_LENGTH, ProjectStatus,
 )
+from team_finder.validators import validate_github_url
 
 
 class ProjectQuerySet(models.QuerySet):
@@ -38,7 +37,6 @@ class Project(models.Model):
 
     class Meta:
         ordering = PROJECT_ORDERING
-        indexes = [models.Index(fields=["-created_at", "-id"], name="project_newest_idx")]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(status__in=ProjectStatus.values), name="project_valid_status",

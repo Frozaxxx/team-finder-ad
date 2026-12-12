@@ -3,9 +3,8 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from users.models import User
-
-from .models import Project
+from projects.models import Project
+from users.models import Skill, User
 
 TEST_STORAGE = {
     "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
@@ -75,6 +74,18 @@ class TeamFinderTests(TestCase):
         form_data["skill_names"] = "Django"
         self.assertRedirects(self.client.post(edit, form_data), profile)
         self.assertEqual(list(self.owner.skills.values_list("name", flat=True)), ["Django"])
+
+    def test_existing_skill_name_is_reused_in_profile(self):
+        skill = Skill.objects.create(name="Python")
+        self.client.force_login(self.owner)
+        profile = reverse("users:detail", kwargs={"user_id": self.owner.pk})
+        response = self.client.post(reverse("users:edit-profile"), {
+            "name": self.owner.name, "surname": self.owner.surname,
+            "email": self.owner.email, "skill_names": "python",
+        })
+        self.assertRedirects(response, profile)
+        self.assertEqual(list(self.owner.skills.all()), [skill])
+        self.assertEqual(Skill.objects.count(), 1)
 
     def test_profile_rejects_duplicate_phone_and_non_github_link(self):
         self.owner.phone = "89991112233"

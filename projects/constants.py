@@ -2,7 +2,7 @@ from django.db import models
 
 PROJECT_NAME_MAX_LENGTH = 200
 PROJECT_STATUS_MAX_LENGTH = 6
-PROJECT_ORDERING = ("-created_at", "-pk")
+PROJECT_ORDERING = ("-created_at", "name")
 
 
 class ProjectStatus(models.TextChoices):
