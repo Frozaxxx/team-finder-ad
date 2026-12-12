@@ -1,12 +1,15 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Exists, OuterRef
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import ListView
 
+from team_finder.constants import LIST_PAGE_SIZE
 from users.models import User
 
 from .forms import ProjectForm
@@ -16,18 +19,16 @@ from .models import Project
 class ProjectListView(ListView):
     template_name = "projects/project_list.html"
     context_object_name = "projects"
-    queryset = Project.objects.select_related("owner").annotate(
-        participant_count=Count("participants"),
-    ).order_by("-created_at", "-pk")
-    paginate_by = 12
+    queryset = Project.objects.select_related("owner").with_participant_count()
+    paginate_by = LIST_PAGE_SIZE
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        if self.request.user.is_authenticated:
-            context["favorite_ids"] = set(
-                self.request.user.favorites.values_list("pk", flat=True),
-            )
-        return context
+    def get_queryset(self):
+        projects = super().get_queryset()
+        user = self.request.user
+        if user.is_authenticated:
+            favorite = user.favorites.filter(pk=OuterRef("pk"))
+            projects = projects.annotate(is_favorite=Exists(favorite))
+        return projects
 
 
 class FavoriteListView(LoginRequiredMixin, ProjectListView):
@@ -39,15 +40,17 @@ class FavoriteListView(LoginRequiredMixin, ProjectListView):
 
 
 def detail(request, pk):
-    project = get_object_or_404(
-        Project.objects.select_related("owner").prefetch_related("participants"), pk=pk,
-    )
+    project = get_object_or_404(Project.objects.select_related("owner"), pk=pk)
     user = request.user
     is_owner = user.pk == project.owner_id
-    is_participant = user.is_authenticated and user in project.participants.all()
+    is_participant = (
+        user.is_authenticated and not is_owner
+        and project.participants.filter(pk=user.pk).exists()
+    )
     return render(request, "projects/project-details.html", {
         "project": project,
         "is_owner": is_owner,
+        "participants": project.participants.all() if is_owner else (),
         "is_participant": is_participant,
         "can_toggle_participation": user.is_authenticated and not is_owner
         and (is_participant or project.status == Project.Status.OPEN),
@@ -56,6 +59,7 @@ def detail(request, pk):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 @transaction.atomic
 def edit_project(request, pk=None):
     is_post = request.method == "POST"
@@ -99,14 +103,18 @@ def toggle_favorite(request, pk):
 def toggle_participate(request, pk):
     project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
     if project.owner_id == request.user.pk:
-        return JsonResponse({"status": "error", "message": "Вы автор этого проекта."}, status=403)
+        return JsonResponse(
+            {"status": "error", "message": "Вы автор этого проекта."}, status=HTTPStatus.FORBIDDEN,
+        )
     participating = project.participants.filter(pk=request.user.pk).exists()
     if participating:
         project.participants.remove(request.user)
     elif project.status == Project.Status.OPEN:
         project.participants.add(request.user)
     else:
-        return JsonResponse({"status": "error", "message": "Проект закрыт."}, status=409)
+        return JsonResponse(
+            {"status": "error", "message": "Проект закрыт."}, status=HTTPStatus.CONFLICT,
+        )
     return JsonResponse({"status": "ok", "participant": not participating})
 
 
@@ -117,7 +125,8 @@ def complete_project(request, pk):
     project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
     if project.owner_id != request.user.pk:
         return JsonResponse(
-            {"status": "error", "message": "Завершить проект может только его автор."}, status=403,
+            {"status": "error", "message": "Завершить проект может только его автор."},
+            status=HTTPStatus.FORBIDDEN,
         )
     if project.status == Project.Status.OPEN:
         project.status = Project.Status.CLOSED

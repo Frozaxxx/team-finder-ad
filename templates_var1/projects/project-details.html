@@ -90,9 +90,9 @@
 
     {% if is_owner %}
     <div class="project-participants-card">
-    <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ project.participants.all|length }}</span>)</h3>
+    <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ participants|length }}</span>)</h3>
     <div id="participants-list" class="participants-list">
-        {% for member in project.participants.all %}
+        {% for member in participants %}
         <a href="/users/{{ member.id }}" id="participant-{{ member.id }}">
             <div class="participant-item">
                 {% if member.avatar %}

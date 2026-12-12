@@ -1,17 +1,9 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from projects.management.demo_data import DEMO_ACCOUNTS
 from projects.models import Project
 from users.models import Skill, User
-
-DEMO_ACCOUNTS = (
-    ("maria", "Мария", "Волкова", "Карта волонтёрских событий",
-     "Календарь волонтёрских мероприятий и карта площадок для помощи.", "Django"),
-    ("pavel", "Павел", "Лебедев", "Мастерская открытых данных",
-     "Подборка городских данных и инструменты для их визуализации.", "Python"),
-    ("elena", "Елена", "Орлова", "Клуб обмена книгами",
-     "Помогаем соседям обмениваться книгами и находить новые издания.", "Figma"),
-)
 
 
 class Command(BaseCommand):

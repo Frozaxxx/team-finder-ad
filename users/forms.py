@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import authenticate, password_validation
 from django.contrib.auth.forms import BaseUserCreationForm
 
+from .constants import SKILL_NAME_MAX_LENGTH
 from .models import User
 
 
@@ -84,10 +85,12 @@ class ProfileForm(forms.ModelForm):
         names = {}
         for entry in self.cleaned_data["skill_names"].split(","):
             if name := " ".join(entry.split()):
-                if len(name) > 124:
-                    raise forms.ValidationError("Название навыка — не более 124 символов.")
+                if len(name) > SKILL_NAME_MAX_LENGTH:
+                    raise forms.ValidationError(
+                        f"Название навыка — не более {SKILL_NAME_MAX_LENGTH} символов.",
+                    )
                 names.setdefault(name.casefold(), name)
-        return names.values()
+        return list(names.values())
 
 
 class AdminUserCreationForm(BaseUserCreationForm):

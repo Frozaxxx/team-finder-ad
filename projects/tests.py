@@ -192,3 +192,18 @@ class TeamFinderTests(TestCase):
                 self.assertEqual(len(first.object_list), 12)
                 self.assertEqual(len(second.object_list), 3)
                 self.assertEqual(first.object_list[0], model.objects.first())
+
+    def test_user_pagination_preserves_active_filter(self):
+        extra_users = User.objects.bulk_create(
+            [User(email=f"participant{index}@example.test", name="Имя", surname="Фамилия")
+             for index in range(12)],
+        )
+        self.project.participants.add(*extra_users)
+        self.client.force_login(self.owner)
+        url = reverse("users:list")
+        query = {"filter": "participants-of-my-projects"}
+        first = self.client.get(url, query)
+        second = self.client.get(url, {**query, "page": 2})
+        self.assertContains(first, 'href="?filter=participants-of-my-projects&amp;page=2"')
+        self.assertContains(first, 'aria-current="true"')
+        self.assertEqual(list(second.context["page_obj"].object_list), [self.owner])

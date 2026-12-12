@@ -1,7 +1,8 @@
-import re
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
+
+from .constants import GITHUB_HOSTS, GITHUB_URL_SCHEMES, PHONE_PATTERN
 
 
 def validate_github_url(value):
@@ -10,8 +11,8 @@ def validate_github_url(value):
     except ValueError as error:
         raise ValidationError("Введите корректную ссылку на github.com.") from error
     if (
-        url.scheme not in ("http", "https")
-        or url.hostname not in ("github.com", "www.github.com")
+        url.scheme not in GITHUB_URL_SCHEMES
+        or url.hostname not in GITHUB_HOSTS
         or url.username is not None
     ):
         raise ValidationError("Введите ссылку на github.com.")
@@ -20,6 +21,7 @@ def validate_github_url(value):
 def normalize_phone(value):
     if not value:
         return None
-    if not re.fullmatch(r"(?:8|\+7)[0-9]{10}", value):
+    match = PHONE_PATTERN.fullmatch(value)
+    if match is None:
         raise ValidationError("Введите телефон в формате 8XXXXXXXXXX или +7XXXXXXXXXX.")
-    return f"+7{value[-10:]}"
+    return f"+7{match['number']}"

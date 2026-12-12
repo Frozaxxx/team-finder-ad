@@ -16,9 +16,9 @@
             </div>
             {% if user.is_authenticated %}
             <button
-                    class="project-fav-icon {% if project.id in favorite_ids %}favorite{% else %}not-favorite{% endif %}"
+                    class="project-fav-icon {% if project.is_favorite %}favorite{% else %}not-favorite{% endif %}"
                     data-project-id="{{ project.id }}"
-                    aria-pressed="{% if project.id in favorite_ids %}true{% else %}false{% endif %}"
+                    aria-pressed="{{ project.is_favorite|yesno:'true,false' }}"
                     aria-label="Избранное"
             >
                 {% include 'includes/svg/heart.html' %}

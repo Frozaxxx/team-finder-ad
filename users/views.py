@@ -1,22 +1,18 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Prefetch
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 from django.views.generic import DetailView, ListView
 
 from projects.models import Project
+from team_finder.constants import LIST_PAGE_SIZE
 
+from .constants import USER_FILTERS
 from .forms import LoginForm, ProfileForm, RegisterForm
 from .models import Skill, User
-
-USER_FILTERS = {
-    "owners-of-favorite-projects": "owned_projects__interested_users",
-    "owners-of-participating-projects": "owned_projects__participants",
-    "interested-in-my-projects": "favorites__owner",
-    "participants-of-my-projects": "participated_projects__owner",
-}
 
 
 class LoginPage(LoginView):
@@ -34,7 +30,7 @@ class ChangePasswordView(PasswordChangeView):
 class UserListView(ListView):
     template_name = "users/participants.html"
     context_object_name = "participants"
-    paginate_by = 12
+    paginate_by = LIST_PAGE_SIZE
 
     def get_queryset(self):
         users = User.objects.filter(is_active=True)
@@ -42,13 +38,14 @@ class UserListView(ListView):
         self.active_filter = ""
         if self.request.user.is_authenticated and requested_filter in USER_FILTERS:
             self.active_filter = requested_filter
-            users = users.filter(**{USER_FILTERS[requested_filter]: self.request.user}).distinct()
+            _, relation = USER_FILTERS[requested_filter]
+            users = users.filter(**{relation: self.request.user}).distinct()
         return users
 
     def get_context_data(self, **kwargs):
-        prefix = f"filter={self.active_filter}&" if self.active_filter else ""
+        filter_options = [(key, label) for key, (label, _) in USER_FILTERS.items()]
         return super().get_context_data(
-            active_filter=self.active_filter, query_prefix=prefix, **kwargs,
+            active_filter=self.active_filter, filter_options=filter_options, **kwargs,
         )
 
 
@@ -57,12 +54,11 @@ class UserDetailView(DetailView):
     context_object_name = "user"
     queryset = User.objects.filter(is_active=True).prefetch_related(
         "skills",
-        Prefetch("owned_projects", queryset=Project.objects.annotate(
-            participant_count=Count("participants"),
-        ).order_by("-created_at", "-pk")),
+        Prefetch("owned_projects", queryset=Project.objects.with_participant_count()),
     )
 
 
+@require_http_methods(["GET", "POST"])
 def register(request):
     form = RegisterForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
@@ -72,6 +68,7 @@ def register(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def edit_profile(request):
     is_post = request.method == "POST"
     form = ProfileForm(

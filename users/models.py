@@ -4,9 +4,11 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
 
+from team_finder.constants import PHONE_MAX_LENGTH
 from team_finder.validators import normalize_phone, validate_github_url
 
 from .avatars import initials_avatar
+from .constants import ABOUT_MAX_LENGTH, SKILL_NAME_MAX_LENGTH, USER_NAME_MAX_LENGTH
 
 
 class UserManager(BaseUserManager):
@@ -33,7 +35,7 @@ class UserManager(BaseUserManager):
 
 
 class Skill(models.Model):
-    name = models.CharField("Название", max_length=124)
+    name = models.CharField("Название", max_length=SKILL_NAME_MAX_LENGTH)
 
     class Meta:
         ordering = ("name",)
@@ -47,12 +49,14 @@ class Skill(models.Model):
 
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField("Имейл", unique=True)
-    name = models.CharField("Имя", max_length=124)
-    surname = models.CharField("Фамилия", max_length=124)
+    name = models.CharField("Имя", max_length=USER_NAME_MAX_LENGTH)
+    surname = models.CharField("Фамилия", max_length=USER_NAME_MAX_LENGTH)
     avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True)
-    phone = models.CharField("Телефон", max_length=12, blank=True, null=True, unique=True)
+    phone = models.CharField(
+        "Телефон", max_length=PHONE_MAX_LENGTH, blank=True, null=True, unique=True,
+    )
     github_url = models.URLField("Ссылка на GitHub", blank=True, validators=[validate_github_url])
-    about = models.TextField("О себе", max_length=256, blank=True)
+    about = models.TextField("О себе", max_length=ABOUT_MAX_LENGTH, blank=True)
     is_active = models.BooleanField("Активный", default=True)
     is_staff = models.BooleanField("Доступ к админке", default=False)
     date_joined = models.DateTimeField("Дата регистрации", auto_now_add=True)
