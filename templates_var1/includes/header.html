@@ -51,6 +51,7 @@
         </div>
     </div>
 </header>
+{% if request.user.is_authenticated %}
 <div id="userSidebar" class="user-sidebar">
     <div class="sidebar-content">
         <a href="/users/{{ request.user.id }}/"><span>{% include 'includes/svg/profile.html' %} Мой профиль</span></a>
@@ -58,10 +59,16 @@
         <a href="/users/change-password/"><span>{% include 'includes/svg/lock.html' %} Сменить пароль</span></a>
         <a href="#"
            class="share-button"
-           data-url="/users/{{ request.user.id }}">
+           data-url="{% url 'users:detail' request.user.id %}">
             {% include 'includes/svg/share.html' %} Поделиться профилем
         </a>
         <hr class="sidebar-divider">
-        <a href="/users/logout/"><span style="color: #e7000b;">{% include 'includes/svg/leave.html' %} Выйти</span></a>
+        <form method="post" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-logout">
+                {% include 'includes/svg/leave.html' %} Выйти
+            </button>
+        </form>
     </div>
 </div>
+{% endif %}

@@ -52,20 +52,20 @@
         <div class="project-actions">
             {% if user.is_authenticated %}
             <button
-                    class="black-button project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
+                    class="black-button project-fav-icon {% if is_favorite %}favorite{% else %}not-favorite{% endif %}"
                     data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
-                    title="Добавить в избранное"
+                    aria-pressed="{{ is_favorite|yesno:'true,false' }}"
+                    aria-label="Избранное"
             >
                 {% include 'includes/svg/heart.html' %}
             </button>
             {% endif %}
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/projects/{{ project.id }}">
+               data-url="{% url 'projects:detail' project.id %}">
                 {% include 'includes/svg/share.html' %}
             </a>
-            {% if user.id == project.owner.id %}
+            {% if is_owner %}
                 <a href="/projects/{{ project.id }}/edit" class="black-button">
                     {% include 'includes/svg/pen.html' %}
                     Редактировать
@@ -75,26 +75,20 @@
                         Завершить проект
                     </button>
                 {% endif %}
-            {% else %}
-                {% if user.is_authenticated %}
-                    <button id="participate-btn" class="black-button"
-                            data-project="{{ project.id }}"
-                            data-user-id="{{ request.user.id }}"
-                            data-user-name="{{ request.user.name }} {{ request.user.surname }}"
-                            data-user-avatar="{% if request.user.avatar %}{{ request.user.avatar.url }}{% else %}{% static 'images/default-avatar.png' %}{% endif %}"
-                    >
-                        {% if request.user in project.participants.all %}
+            {% elif can_toggle_participation %}
+                    <button id="participate-btn" class="black-button" data-project="{{ project.id }}">
+                        {% if is_participant %}
                             Отказаться от участия
                         {% else %}
                             Участвовать
                         {% endif %}
                     </button>
-                {% endif %}
             {% endif %}
         </div>
 
     </div>
 
+    {% if is_owner %}
     <div class="project-participants-card">
     <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ project.participants.all|length }}</span>)</h3>
     <div id="participants-list" class="participants-list">
@@ -119,6 +113,7 @@
         {% endfor %}
         </div>
     </div>
+    {% endif %}
     {% include 'includes/project-fav-toggle.js' %}
 </div>
 {% endblock %}

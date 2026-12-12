@@ -43,6 +43,10 @@
             {{ form.about.label_tag }}
             {{ form.about }}
         </div>
+        <div class="form-field">
+            {{ form.email.label_tag }}
+            {{ form.email }}
+        </div>
 
         <div class="form-row">
             <div class="form-field">
@@ -53,6 +57,30 @@
                 {{ form.github_url.label_tag }}
                 {{ form.github_url }}
             </div>
+        </div>
+
+        <div class="form-field">
+            {{ form.skill_names.label_tag }}
+            {{ form.skill_names }}
+            <small>{{ form.skill_names.help_text }}</small>
+            {% if available_skills %}
+            <label for="skill-suggestion">Добавить из списка</label>
+            <input id="skill-suggestion" list="available-skills" autocomplete="off">
+            <datalist id="available-skills">
+                {% for skill in available_skills %}<option value="{{ skill.name }}"></option>{% endfor %}
+            </datalist>
+            <button type="button" class="cancel-button" id="add-skill-suggestion">Добавить</button>
+            <script>
+                const suggestion = document.getElementById("skill-suggestion");
+                document.getElementById("add-skill-suggestion").addEventListener("click", () => {
+                    if (!suggestion.value.trim()) return;
+                    const skills = document.getElementById("id_skill_names");
+                    skills.value = [skills.value, suggestion.value.trim()].filter(Boolean).join(", ");
+                    suggestion.value = "";
+                    skills.focus();
+                });
+            </script>
+            {% endif %}
         </div>
 
         {% if form.errors %}

@@ -12,8 +12,8 @@
 <div class="project-container">
     <div class="project-header">
         <h2 class="project-title">Актуальные проекты</h2>
-        {% if projects %}
-            <a href="/projects/create-project" class="black-button">+ Создать проект</a>
+        {% if request.user.is_authenticated %}
+            <a href="{% url 'projects:create' %}" class="black-button">+ Создать проект</a>
         {% endif %}
     </div>
     <p class="project-subtitle">Найдите интересный проект и присоединитесь к команде</p>
@@ -22,7 +22,7 @@
         {% for project in page_obj %}
         {% include 'includes/project-card.html' %}
         {% empty %}
-        {% include 'includes/empty-project-card.html' with empty_title="Пока нет проектов" empty_message="Создавайте проекты и делитесь ими с другими пользователями!" button_link="/projects/create-project" button_text="+ Создать проект" %}
+            {% include 'includes/empty-project-card.html' with empty_title="Пока нет проектов" empty_message="Здесь появятся опубликованные проекты" %}
         {% endfor %}
     </div>
     {% if page_obj.has_other_pages %}

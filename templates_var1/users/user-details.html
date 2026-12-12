@@ -42,7 +42,7 @@
         <div class="profile-actions">
             <a href="#"
                class="black-button black-button-share share-button"
-               data-url="/users/{{ user.id }}">
+               data-url="{% url 'users:detail' user.id %}">
                 {% include 'includes/svg/share.html' %}
             </a>
             {% if request.user.id == user.id %}
@@ -57,6 +57,17 @@
             {% endif %}
         </div>
     </div>
+
+    <section>
+        <h3>Навыки</h3>
+        <div class="skills-row">
+            {% for skill in user.skills.all %}
+                <span class="skill-chip">{{ skill.name }}</span>
+            {% empty %}
+                <p>Пока нет навыков</p>
+            {% endfor %}
+        </div>
+    </section>
 
     <h3>Проекты ({{ user.owned_projects.all|length }})</h3>
 
@@ -81,7 +92,7 @@
                 </div>
                 <div class="collapsed-project-card-footer">
                     <p class="project-date">{{ project.created_at|date:"d.m.Y" }}</p>
-                    {% with count=project.participants.count %}
+                    {% with count=project.participant_count %}
                     <div class="project-participants">
                         {% include 'includes/svg/participants.html' %}
                         {{ count }}

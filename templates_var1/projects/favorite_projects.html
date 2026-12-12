@@ -22,6 +22,9 @@
         {% include 'includes/empty-project-card.html' with empty_title="Пока нет избранных проектов" empty_message="Добавляйте проекты в избранное, чтобы не потерять их" button_link="/projects/list" button_text="Посмотреть проекты" %}
         {% endfor %}
     </div>
+    <template id="empty-favorite-template">
+        {% include 'includes/empty-project-card.html' with empty_title="Пока нет избранных проектов" empty_message="Добавляйте проекты в избранное, чтобы не потерять их" button_link="/projects/list/" button_text="Посмотреть проекты" %}
+    </template>
 
     {% include 'includes/project-fav-toggle.js' %}
 </div>
